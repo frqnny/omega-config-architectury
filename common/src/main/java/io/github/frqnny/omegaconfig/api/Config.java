@@ -1,7 +1,7 @@
 package io.github.frqnny.omegaconfig.api;
 
 import io.github.frqnny.omegaconfig.OmegaConfig;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 
 import java.util.Arrays;
 
@@ -15,8 +15,8 @@ public interface Config {
         OmegaConfig.writeConfig((Class<Config>) getClass(), this);
     }
 
-    default NbtCompound writeSyncingTag() {
-        NbtCompound tag = new NbtCompound();
+    default CompoundTag writeSyncingTag() {
+        CompoundTag tag = new CompoundTag();
         tag.putString("ConfigName", getName());
 
         // all config vs. individual fields

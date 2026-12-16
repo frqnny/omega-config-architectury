@@ -10,13 +10,13 @@ import io.github.frqnny.omegaconfig.api.Config;
 import io.github.frqnny.omegaconfig.gson.SyncableExclusionStrategy;
 import io.github.frqnny.omegaconfig.util.Utils;
 import net.fabricmc.api.EnvType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.codec.PacketCodecs;
-import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,16 +40,16 @@ public final class OmegaConfig {
             NetworkManager.registerS2CPayloadType(SyncConfigPayload.ID, SyncConfigPayload.CODEC);
         }
         PlayerEvent.PLAYER_JOIN.register(serverPlayer -> {
-            var server = serverPlayer.getServer();
+            var server = serverPlayer.level().getServer();
 
-            //check if server is open to connections (true in dedicated servers, or checks if integratedserver is open to lan connections)
-            if (!server.isRemote()) {
+            // Sync on dedicated servers and integrated servers opened to LAN.
+            if (!server.isPublished()) {
                 return;
             }
 
             server.execute(() -> {
-                NbtCompound root = new NbtCompound();
-                NbtList configurations = new NbtList();
+                CompoundTag root = new CompoundTag();
+                ListTag configurations = new ListTag();
 
                 // Iterate over each configuration.
                 // Find values that should be synced and send the value over.
@@ -239,13 +239,13 @@ public final class OmegaConfig {
         return REGISTERED_CONFIGURATIONS;
     }
 
-    public record SyncConfigPayload(NbtCompound nbtCompound) implements CustomPayload {
-        public static final Identifier CONFIG_SYNC_PACKET = Identifier.of(OmegaConfig.MOD_ID, "sync");
-        public static final CustomPayload.Id<SyncConfigPayload> ID = new Id<>(CONFIG_SYNC_PACKET);
-        public static final PacketCodec<PacketByteBuf, SyncConfigPayload> CODEC = PacketCodecs.NBT_COMPOUND.xmap(SyncConfigPayload::new, SyncConfigPayload::nbtCompound).cast();
+    public record SyncConfigPayload(CompoundTag nbtCompound) implements CustomPacketPayload {
+        public static final Identifier CONFIG_SYNC_PACKET = Identifier.fromNamespaceAndPath(OmegaConfig.MOD_ID, "sync");
+        public static final CustomPacketPayload.Type<SyncConfigPayload> ID = new Type<>(CONFIG_SYNC_PACKET);
+        public static final StreamCodec<FriendlyByteBuf, SyncConfigPayload> CODEC = ByteBufCodecs.COMPOUND_TAG.map(SyncConfigPayload::new, SyncConfigPayload::nbtCompound).cast();
 
         @Override
-        public Id<? extends CustomPayload> getId() {
+        public Type<? extends CustomPacketPayload> type() {
             return ID;
         }
     }

@@ -4,9 +4,9 @@ import dev.architectury.event.events.client.ClientPlayerEvent;
 import dev.architectury.networking.NetworkManager;
 import io.github.frqnny.omegaconfig.api.Config;
 import io.github.frqnny.omegaconfig.api.Syncing;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -20,17 +20,17 @@ public class OmegaConfigClient {
     public static void init() {
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, OmegaConfig.SyncConfigPayload.ID, OmegaConfig.SyncConfigPayload.CODEC, (payload, context) -> {
 
-            NbtCompound tag = payload.nbtCompound();
-            savedClientConfig.clear();
+            CompoundTag tag = payload.nbtCompound();
 
-            MinecraftClient.getInstance().execute(() -> {
+            Minecraft.getInstance().execute(() -> {
+                savedClientConfig.clear();
                 if (tag != null && tag.contains("Configurations")) {
-                    NbtList list = tag.getList("Configurations").orElseGet(NbtList::new);
+                    ListTag list = tag.getList("Configurations").orElseGet(ListTag::new);
                     list.forEach(compound -> {
-                        NbtCompound syncedConfiguration = (NbtCompound) compound;
-                        String name = syncedConfiguration.getString("ConfigName", "FailedToDeserializeConfigName");
-                        String json = syncedConfiguration.getString("Serialized", "");
-                        boolean allSync = syncedConfiguration.getBoolean("AllSync", false);
+                        CompoundTag syncedConfiguration = (CompoundTag) compound;
+                        String name = syncedConfiguration.getStringOr("ConfigName", "FailedToDeserializeConfigName");
+                        String json = syncedConfiguration.getStringOr("Serialized", "");
+                        boolean allSync = syncedConfiguration.getBooleanOr("AllSync", false);
 
                         // find configuration class by name
                         for (Config config : OmegaConfig.getRegisteredConfigurations()) {
@@ -55,7 +55,7 @@ public class OmegaConfigClient {
                                     }
                                 }
                                 OmegaConfig.LOGGER.info("Received {} configuration from server.", name);
-                                serverConfig.onConfigSynced();
+                                config.onConfigSynced();
                                 break;
                             }
                         }
@@ -86,6 +86,7 @@ public class OmegaConfigClient {
                     }
                 }
             }
+            savedClientConfig.clear();
         });
     }
 }
